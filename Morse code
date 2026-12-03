@@ -1,1 +1,150 @@
+#include <cs50.h>
+#include <ctype.h>
+#include <stdio.h>
+#include <string.h>
 
+// Lookup tables for A-Z and 0-9
+const string LETTERS[26] = {
+    ".-",   "-...", "-.-.", "-..",  ".",    "..-.", "--.",  "....", "..",   // A-I
+    ".---", "-.-",  ".-..", "--",   "-.",   "---",  ".--.", "--.-", ".-.",  // J-R
+    "...",  "-",    "..-",  "...-", ".--",  "-..-", "-.--", "--.."          // S-Z
+};
+
+const string NUMBERS[10] = {
+    "-----", ".----", "..---", "...--", "....-", // 0-4
+    ".....", "-....", "--...", "---..", "----."  // 5-9
+};
+
+// Function prototypes
+void encode(string text);
+void decode(string morse);
+char lookup_morse(string code);
+
+int main(void)
+{
+    printf("=== Morse Code Translator ===\n");
+
+    while (true)
+    {
+        printf("\n1. English to Morse\n");
+        printf("2. Morse to English\n");
+        printf("3. Exit\n");
+
+        int choice = get_int("Choose an option (1-3): ");
+
+        if (choice == 1)
+        {
+            string text = get_string("Enter English text: ");
+            printf("Morse: ");
+            encode(text);
+        }
+        else if (choice == 2)
+        {
+            string morse = get_string("Enter Morse (use spaces between letters, / between words): ");
+            printf("English: ");
+            decode(morse);
+        }
+        else if (choice == 3)
+        {
+            printf("Goodbye!\n");
+            break;
+        }
+        else
+        {
+            printf("Invalid choice. Please enter 1, 2, or 3.\n");
+        }
+    }
+
+    return 0;
+}
+
+// Converts English text to Morse code
+void encode(string text)
+{
+    int len = strlen(text);
+
+    for (int i = 0; i < len; i++)
+    {
+        char c = text[i];
+
+        if (isalpha(c))
+        {
+            int index = toupper(c) - 'A';
+            printf("%s ", LETTERS[index]);
+        }
+        else if (isdigit(c))
+        {
+            int index = c - '0';
+            printf("%s ", NUMBERS[index]);
+        }
+        else if (isspace(c))
+        {
+            // Avoid printing multiple slashes for consecutive spaces
+            if (i > 0 && !isspace(text[i - 1]))
+            {
+                printf("/ ");
+            }
+        }
+        // Other punctuation is skipped cleanly
+    }
+    printf("\n");
+}
+
+// Converts Morse code back to English text
+void decode(string morse)
+{
+    int len = strlen(morse);
+    char token[10]; // Holds one Morse character at a time (max 5 symbols + '\0')
+    int token_len = 0;
+
+    for (int i = 0; i <= len; i++)
+    {
+        // When we hit a space or the end of the string, process the collected token
+        if (morse[i] == ' ' || morse[i] == '\0')
+        {
+            if (token_len > 0)
+            {
+                token[token_len] = '\0';
+
+                if (strcmp(token, "/") == 0)
+                {
+                    printf(" ");
+                }
+                else
+                {
+                    printf("%c", lookup_morse(token));
+                }
+
+                token_len = 0; // Reset buffer for the next letter
+            }
+        }
+        else if (token_len < 9)
+        {
+            token[token_len] = morse[i];
+            token_len++;
+        }
+    }
+    printf("\n");
+}
+
+// Matches a single Morse code string to its letter or digit
+char lookup_morse(string code)
+{
+    for (int i = 0; i < 26; i++)
+    {
+        if (strcmp(code, LETTERS[i]) == 0)
+        {
+            return 'A' + i;
+        }
+    }
+
+    for (int i = 0; i < 10; i++)
+    {
+        if (strcmp(code, NUMBERS[i]) == 0)
+        {
+            return '0' + i;
+        }
+    }
+
+    return '?'; // Unknown Morse pattern
+}
